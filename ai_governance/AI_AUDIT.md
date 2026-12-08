@@ -59,3 +59,21 @@ Claiming the AI made zero errors scores 0/5.
   against the executed cells and printed scores.
 
 ---
+
+## A4 — Inconsistent standard-deviation conventions in CV tables
+- **Module owner:** MOCHEL Antoine
+- **Date:** 2026-12-08
+- **Observed issue:** the existing AI-generated `src/models.py` uses sample SD (`ddof=1`) in
+  `summarize_cv`, but `automl_results` reports GridSearchCV's population SD (`ddof=0`) under the
+  same `rmse_std_db` label. Combining the tables directly would mix two uncertainty conventions.
+- **Evidence:** inspection of both functions, followed by the M4 rerun of M3's search. The same
+  winning forest has a CV RMSE SD of approximately 0.424 dB with `ddof=0` and 0.474 dB with
+  `ddof=1`. The mean and model ranking are unchanged; the reported variability differs.
+- **Correction in M4:** recover individual winning-candidate scores with `search_fold_scores`,
+  then summarise every model with `summarize_cv`. All displayed CV errors use sample SD and say so.
+  M3's source and historical outputs are preserved.
+- **Verification:** the assistant ran `test_fold_scores_use_sample_standard_deviation`, which
+  checks the extracted scores against an independently calculated sample SD, and executed
+  notebook 04 with the pinned dependencies. The issue was found during integration of the existing M3 output.
+
+---
