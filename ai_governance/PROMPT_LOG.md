@@ -81,15 +81,15 @@ then the skeletons of `src/preprocessing.py` (`holdout_split`, `get_cv`, `stratu
 
 **What changed in the answer and what I kept:** I ran the notebook myself; the first run exposed a wrong leakage check,
 which was fixed (AI_AUDIT A2). After reading the outputs, I kept:
-- **Held-out test:** 1 fold out of 5 of `StratifiedGroupKFold` stratified by chord: 22 configurations, 309 rows (20.6 %).
+- **Held-out test:** 1 fold out of 5 of `StratifiedGroupKFold` stratified by chord: 22 configurations, 332 rows (22.1 %).
   Every chord is in the test set and train/test distributions match. This replaces the `GroupShuffleSplit` planned in P1,
   which could leave a chord out of the test set because chord and angle are confounded.
 - **Stratification label:** chord only. A chord × angle label would create classes of 1-2 configurations, fewer than 5 folds.
 - **CV:** `GroupKFold(5)`, always with `groups=`; folds already hold 16-17 configurations each.
 - **Preprocessing:** no default imposed. On a linear model, raw, log10 and log10 + Strouhal are within one fold std
-  (4.93-5.11 dB); the choice is left to M3 on non-linear models, with grouped CV.
+  (4.76-4.98 dB); the choice is left to M3 on non-linear models, with grouped CV.
 - **Evidence for grouped CV:** on the training set only, the random split underestimates the random-forest RMSE by
-  0.81 dB (1.85 vs 2.66 dB), while the linear model is barely affected.
+  1.12 dB (1.86 vs 2.97 dB), while the linear model is barely affected.
 
 ---
 
