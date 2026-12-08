@@ -17,7 +17,31 @@ Claiming the AI made zero errors scores 0/5.
 
 ---
 
-## A2 — <short title> (template)
+## A2 — Leakage check that compared group ids from two separate numberings
+- **Author:** PERRET-DU-CRAY Louis-Marie
+- **Date:** 2026-12-08
+- **Where:** `notebooks/02_split_preprocessing.ipynb`, section 2 (held-out test set); docstrings of `src/preprocessing.py`
+- **What the AI produced:** after the held-out split, the notebook checked for leakage with
+  `g_train, g_test = config_groups(train), config_groups(test)` followed by `assert_no_group_overlap(g_train, g_test)`.
+  The module docstring also stated that `config_groups(train_df)` "remains valid" after the split.
+  The AI delivered the notebook without running it: the machine had no free disk space for the environment.
+- **Why it is wrong (root cause):** `config_groups()` uses `groupby(...).ngroup()`, which numbers the configurations
+  0..n-1 **inside the table it receives**. Called separately on `train` and on `test`, it produces two independent
+  numberings: id 0 in train and id 0 in test are different configurations. The check therefore compared labels, not
+  configurations. The split itself was correct, because the check inside `holdout_split()` used ids computed on the full table.
+  The same error in the other direction could hide a real leak (two identical configurations with different ids).
+- **How it was caught:** I ran the notebook and the assert failed with
+  `AssertionError: 22 configuration(s) on both sides: [0, 1, 2, ...]`. This contradicted the check inside `holdout_split()`,
+  which had passed. 22 is the number of configurations in the test set, so every test id also existed as a train id.
+- **Fix applied (link to commit):** group ids are computed once on the full table and sliced:
+  `g_train, g_test = groups.loc[train.index], groups.loc[test.index]`. The docstrings and the hand-over table now say
+  never to call `config_groups()` on a subset. Commit: TODO
+- **How we verified the fix:** After re-running the notebook from scratch: the assert passes; train and test
+  configurations add up to 106; all CV folds pass `assert_cv_grouped`.
+
+---
+
+## A3 — <short title> (template)
 - **Author:** 
 - **Date:** 
 - **Where:** (file / notebook cell / commit)
