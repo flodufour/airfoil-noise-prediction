@@ -55,7 +55,36 @@ I did not change any code after the review.
 
 ---
 
-## P2 — <short title> (template)
+## P2 — Split strategy and preprocessing pipeline for module M2
+- **Author:** PERRET-DU-CRAY Louis-Marie
+- **Date:** 2026-12-08
+- **Tool / model:** Claude Code (Claude Opus 5.5), agent mode with file access to the repository
+- **Decision at stake:** held-out test set, CV scheme, preprocessing (**leakage control**)
+
+**Constrained prompt (v2):**
+```
+Module M2 (split & preprocessing) — review and finish src/preprocessing.py and notebooks/02_split_preprocessing.ipynb.
+Data: 1,503 rows, 106 configurations (config_groups on the FULL table, never on a subset), target in dB.
+1. Held-out test: ~20 % of configurations, grouped; compare GroupShuffleSplit vs StratifiedGroupKFold by chord,
+   report chord x angle coverage of each and justify the choice.
+2. CV on train only: GroupKFold(5) vs StratifiedGroupKFold(5); every CV call must receive groups=.
+3. Every fitted transformer inside a Pipeline; stateless transforms only outside.
+Constraints: seed 42; execute the notebook end-to-end and report any failing cell; every leakage assert must be
+shown to fail on a deliberately leaky split (negative test); every claim backed by a printed output.
+List anything in the current code that violates these constraints before changing it.
+```
+
+**What the AI produced (AI-generated code and prose, disclosed here):** an explanation of module M2 and a work plan,
+then the skeletons of `src/preprocessing.py` (`holdout_split`, `get_cv`, `stratum`, `assert_no_group_overlap`,
+`assert_cv_grouped`, `physics_features`, `build_preprocessor`) and of `notebooks/02_split_preprocessing.ipynb`
+
+
+**What changed in the answer and what I kept:** After v2 and after my own review
+(test size, stratification label, GroupKFold vs StratifiedGroupKFold, log transforms on by default or not).
+
+---
+
+## P3 — <short title> (template)
 - **Author:** 
 - **Date:** 
 - **Tool / model:** 
