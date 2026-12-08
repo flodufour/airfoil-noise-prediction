@@ -35,7 +35,8 @@ Claiming the AI made zero errors scores 0/5.
   which had passed. 22 is the number of configurations in the test set, so every test id also existed as a train id.
 - **Fix applied (link to commit):** group ids are computed once on the full table and sliced:
   `g_train, g_test = groups.loc[train.index], groups.loc[test.index]`. The docstrings and the hand-over table now say
-  never to call `config_groups()` on a subset. Commit: TODO
+  never to call `config_groups()` on a subset.
+  PR: https://github.com/flodufour/airfoil-noise-prediction/pull/6
 - **How we verified the fix:** After re-running the notebook from scratch: the assert passes; train and test
   configurations add up to 106; all CV folds pass `assert_cv_grouped`.
 
