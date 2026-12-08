@@ -84,20 +84,39 @@ then the skeletons of `src/preprocessing.py` (`holdout_split`, `get_cv`, `stratu
 
 ---
 
-## P3 — <short title> (template)
-- **Author:** 
-- **Date:** 
-- **Tool / model:** 
-- **Decision at stake:** (feature engineering / leakage / test choice / model selection / metric …)
+## P3 — Baselines and transparent AutoML for module M3
+- **Author:** LUSTEAU Adrien
+- **Date:** 2026-12-08
+- **Tool / model:** Codex (GPT-6), with local repository access
+- **Decision at stake:** baseline choice, grouped model selection, leakage boundaries and interpretation of CV scores
 
-**Bare prompt (v1):**
+**Prompt used (already constrained; no earlier bare implementation prompt was used):**
 ```
+Je suis Adrien Lusteau, responsable du module M3 : modèles de référence, modèles standards et AutoML v0.1 du projet Airfoil Noise Prediction.
+
+Mes livrables sont :
+- src/models.py
+- notebooks/03_baseline_models.ipynb
+
+Pull le depot distant et analyse le dépôt, sa documentation et notamment ai_governance/CONTRIBUTIONS.md pour comprendre les exigences et le périmètre de ma contribution.
+Implémente intégralement mon module en respectant les conventions du projet et le travail des autres membres. Compare les modèles avec des métriques pertinentes et propose une première approche AutoML.
+Le code doit être simple, modulaire, reproductible et adapté à un étudiant A4 à l'ESILV. Le notebook doit être pédagogique, avec des visualisations et une interprétation des résultats.
+Exécute et vérifie tes développements. Ne modifie pas les contributions des autres membres et ne fais aucun commit ni push.
+Termine par un résumé des développements, des résultats et des choix techniques que je dois comprendre pour la soutenance.
 ```
 
-**Constrained prompt (v2):**
-```
-```
+**What the AI produced (disclosed):** `src/models.py`, all code and prose in
+`notebooks/03_baseline_models.ipynb`, and this P3/A3 governance documentation.
+It ran the notebook with the pinned project dependencies. A later user request explicitly
+authorised committing and pushing the finished M3 work.
 
-**What changed in the answer and what we kept:**
+**How the constraints shaped the output and what I kept:**
+- Reused M2's `holdout_split`, `get_cv` and `build_preprocessor`; group ids come from the full table.
+- Kept the held-out test set for M4. All M3 scores use grouped CV on training configurations only.
+- Compared mean, linear, Ridge, kNN and random forest with RMSE, MAE and R² in dB where applicable.
+- Used an explicit 19-candidate grid for AutoML v0.1, with seed 42 and preprocessing inside each pipeline.
+- Reviewed the initially ambiguous out-of-fold diagnostic wording: model fitting excludes the validation
+  configuration, but hyperparameter selection used its target. The notebook now labels those plots as diagnostics,
+  not independent performance estimates (see A3).
 
 ---

@@ -41,13 +41,20 @@ Claiming the AI made zero errors scores 0/5.
 
 ---
 
-## A3 — <short title> (template)
-- **Author:** 
-- **Date:** 
-- **Where:** (file / notebook cell / commit)
-- **What the AI produced:**
-- **Why it is wrong (root cause):**
-- **Fix applied (link to commit):**
-- **How we verified the fix:**
+## A3 — Selected-model diagnostics are not independent validation
+- **Author:** LUSTEAU Adrien
+- **Date:** 2026-12-08
+- **Where:** `notebooks/03_baseline_models.ipynb`, section 4 (diagnostic plots)
+- **What the AI produced:** the first draft described predictions from `cross_val_predict` on the selected
+  pipeline as simply "out of fold", which could suggest a fresh, unbiased evaluation of the AutoML winner.
+- **Why it is wrong (root cause):** `GridSearchCV` selected the hyperparameters using all training targets.
+  Although `cross_val_predict` refits without each validation configuration, the choice of hyperparameters
+  has already seen that configuration's target through model selection. This can make the diagnostic look better
+  than a truly nested or held-out evaluation.
+- **Fix applied:** the notebook now states this distinction explicitly, calls the plots diagnostics only,
+  and reserves final performance claims for M4's untouched held-out test.
+- **How we verified the fix:** the full notebook runs end to end; every selection call receives training rows
+  and `groups=g_tr`, while the held-out output of `holdout_split` is discarded in M3. The wording was checked
+  against the executed cells and printed scores.
 
 ---
