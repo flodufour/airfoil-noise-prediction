@@ -38,8 +38,8 @@ Run notebooks from the repo root so `from src... import ...` works. All randomne
 | Week | Milestone | Weight | Status |
 |---|---|---|---|
 | 1 | Project definition & dataset selection | 15% | Done (`docs/deliverables/Step1_...docx`) |
-| 2 | Data preparation & baseline (EDA, split, mean-predictor + linear regression) | 25% | **Next** |
-| 3 | Model development: AutoML v0.1, advanced models, ensembles, one out-of-course model + paper | 30% | |
+| 2 | Data preparation & baseline (EDA, split, mean-predictor + linear regression) | 25% | Done (notebooks 01–03, `docs/deliverables/Step2_protocol_risks_plan.md`) |
+| 3 | Model development: AutoML v0.1, advanced models, ensembles, one out-of-course model + paper | 30% | **In progress (M4)** |
 | 4 | Final report (LaTeX, English) & oral defense | 30% | |
 
 ## Ground rules (from the governance policy)
