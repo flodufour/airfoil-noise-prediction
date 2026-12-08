@@ -90,19 +90,25 @@ then the skeletons of `src/preprocessing.py` (`holdout_split`, `get_cv`, `stratu
 - **Tool / model:** Codex (GPT-6), with local repository access
 - **Decision at stake:** baseline choice, grouped model selection, leakage boundaries and interpretation of CV scores
 
-**Prompt used (already constrained; no earlier bare implementation prompt was used):**
+**Constrained prompt (English translation of the original French request; no earlier bare implementation prompt was used):**
 ```
-Je suis Adrien Lusteau, responsable du module M3 : modèles de référence, modèles standards et AutoML v0.1 du projet Airfoil Noise Prediction.
+I am Adrien Lusteau, responsible for M3: baseline models, standard models, and AutoML v0.1
+in the Airfoil Noise Prediction project.
 
-Mes livrables sont :
-- src/models.py
-- notebooks/03_baseline_models.ipynb
+My deliverables are:
+- `src/models.py`
+- `notebooks/03_baseline_models.ipynb`
 
-Pull le depot distant et analyse le dépôt, sa documentation et notamment ai_governance/CONTRIBUTIONS.md pour comprendre les exigences et le périmètre de ma contribution.
-Implémente intégralement mon module en respectant les conventions du projet et le travail des autres membres. Compare les modèles avec des métriques pertinentes et propose une première approche AutoML.
-Le code doit être simple, modulaire, reproductible et adapté à un étudiant A4 à l'ESILV. Le notebook doit être pédagogique, avec des visualisations et une interprétation des résultats.
-Exécute et vérifie tes développements. Ne modifie pas les contributions des autres membres et ne fais aucun commit ni push.
-Termine par un résumé des développements, des résultats et des choix techniques que je dois comprendre pour la soutenance.
+Pull the latest changes and review the repository and its documentation, especially
+`ai_governance/CONTRIBUTIONS.md`, to understand the requirements and scope of my contribution.
+Implement M3 fully while following the project's conventions and the other members' work.
+Compare the models with relevant metrics and propose an initial AutoML approach.
+
+Keep the code simple, modular, reproducible, and appropriate for a fourth-year ESILV student.
+Make the notebook educational, with visualizations and an interpretation of the results.
+Run and verify the implementation. Do not change other members' contributions, and do not
+commit or push. Finish with a summary of the work, results, and technical choices I should
+understand for the oral defense.
 ```
 
 **What the AI produced (disclosed):** `src/models.py`, all code and prose in
