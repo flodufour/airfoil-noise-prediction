@@ -33,13 +33,29 @@ pip install -r requirements.txt
 
 Run notebooks from the repo root so `from src... import ...` works. All randomness uses `src.config.SEED`.
 
+### Reproduce M4
+
+Use **Python 3.13** with the pinned dependencies to reproduce M2's split (1,171 training rows,
+332 test rows). Notebook 04 includes its executed tables and plots. To rerun it from a fresh kernel:
+
+```bash
+pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+python scripts/run_m4.py
+```
+
+The runner uses the active Python environment. It regenerates the executed notebook and
+`results/m4/`: fold scores, search results, frozen protocol, test metrics, predictions,
+configuration-bootstrap intervals and regime errors. Generated tables remain git-ignored.
+See notebook 04 for model selection, the GPR paper and the limitations of the final comparison.
+
 ## Roadmap
 
 | Week | Milestone | Weight | Status |
 |---|---|---|---|
 | 1 | Project definition & dataset selection | 15% | Done (`docs/deliverables/Step1_...docx`) |
 | 2 | Data preparation & baseline (EDA, split, mean-predictor + linear regression) | 25% | Done (notebooks 01–03, `docs/deliverables/Step2_protocol_risks_plan.md`) |
-| 3 | Model development: AutoML v0.1, advanced models, ensembles, one out-of-course model + paper | 30% | **In progress (M4)** |
+| 3 | Model development: AutoML v0.1, advanced models, ensembles, one out-of-course model + paper | 30% | Implemented (notebooks 03–04; grouped CV and held-out evaluation) |
 | 4 | Final report (LaTeX, English) & oral defense | 30% | |
 
 ## Ground rules (from the governance policy)

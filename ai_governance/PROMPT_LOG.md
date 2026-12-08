@@ -126,3 +126,28 @@ authorised committing and pushing the finished M3 work.
   not independent performance estimates (see A3).
 
 ---
+
+## P4 — Advanced models and held-out evaluation for M4
+- **Module owner:** MOCHEL Antoine
+- **Date:** 2026-12-08
+- **Tool / model:** Codex (GPT-6), with local repository access
+- **Decision at stake:** grouped model selection, final comparison and uncertainty in dB
+
+**Implementation prompt:**
+```
+Implement M4 for issue #4 in flodufour/airfoil-noise-prediction: src/evaluation.py and notebooks/04_advanced_models.ipynb.
+
+Reuse the existing split, preprocessing and baselines from M1–M3. Compute configuration groups on the full dataset and use grouped cross-validation on training data only, with preprocessing fitted inside each fold.
+
+Compare ensemble methods and one out-of-course model justified by a scientific paper. Report RMSE and MAE in dB, mean ± standard deviation across folds, and errors by physical regime. Select the models before evaluating them against the baselines on the held-out test set. Discuss the results and their limitations.
+```
+
+**AI contribution:** M4 code and notebook text, execution runner, tests, reproduction instructions
+and P4/A4 documentation. The assistant executed the notebook and automated checks.
+
+**Result:** M2's split and M3's models are reused; Extra Trees, gradient boosting, a paper-based
+Gaussian process and equal-weight voting are compared on grouped training folds. The primary
+model is fixed before the test comparison. Errors include regime counts and configuration-level
+bootstrap intervals. Fold SD reporting is harmonised (A4).
+
+---
