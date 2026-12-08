@@ -38,8 +38,9 @@ def stratum(df: pd.DataFrame) -> pd.Series:
     Chord length (6 values) is used because the design confounds chord and angle: a purely
     random draw of ~21 configurations could leave out a whole chord, or put most of the
     high-angle runs on one side.
-    TODO (M2 decision): compare with a chord x angle-regime label; check every stratum
-    keeps enough groups (StratifiedGroupKFold needs >= n_splits groups per class to be balanced).
+    Decision (notebook 02, section 2): chord alone is sufficient — every chord is in the test set
+    and train/test distributions match. A chord x angle-regime label is not used: some of its classes
+    have only 1-2 configurations, fewer than the 5 folds StratifiedGroupKFold needs to balance them.
     """
     return df["chord_length_m"].astype(str).rename("stratum")
 
@@ -63,7 +64,8 @@ def holdout_split(df: pd.DataFrame, seed: int = SEED):
 def get_cv(n_splits: int = 5):
     """CV splitter for model selection on the training set. Always call with groups=.
 
-    TODO (M2 decision): GroupKFold (simple) vs StratifiedGroupKFold (balanced chords).
+    Decision (notebook 02, section 3): GroupKFold is kept; its folds already hold 16-17 configurations
+    each, so stratification is not needed for model selection.
     """
     return GroupKFold(n_splits=n_splits)
 
