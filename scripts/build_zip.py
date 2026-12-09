@@ -1,6 +1,6 @@
-"""Build the Moodle archive Group_<N>_DS_Project.zip from tracked files.
+"""Build the Moodle archive DUFOUR_PERRET-DU-CRAY_LUSTEAU_MOCHEL_DS_Project.zip from tracked files.
 
-Usage (repo root): python scripts/build_zip.py <group-number>
+Usage (repo root): python scripts/build_zip.py
 Refuses to build if a mandatory file is missing. Course PDFs and generated results are excluded.
 """
 from pathlib import Path
@@ -9,9 +9,9 @@ import sys
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-group = sys.argv[1] if len(sys.argv) > 1 else "XX"
-name = f"Group_{group}_DS_Project"
-report_pdf = f"report/Report_Group_{group}.pdf"
+TEAM = "DUFOUR_PERRET-DU-CRAY_LUSTEAU_MOCHEL"
+name = f"{TEAM}_DS_Project"
+report_pdf = f"report/Report_{TEAM}.pdf"
 
 mandatory = ["requirements.txt", "notebooks", report_pdf, "ai_governance/CONTRIBUTIONS.md",
              "ai_governance/PROMPT_LOG.md", "ai_governance/AI_AUDIT.md"]

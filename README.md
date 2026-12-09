@@ -9,7 +9,7 @@ displacement thickness? Dataset: UCI Airfoil Self-Noise (1,503 rows, 5 numeric i
 
 ## Repository layout
 
-Mirrors the mandatory Moodle archive structure (`Group_XX_DS_Project.zip`).
+Mirrors the mandatory Moodle archive structure (`DUFOUR_PERRET-DU-CRAY_LUSTEAU_MOCHEL_DS_Project.zip`).
 
 ```
 requirements.txt          pinned dependencies
@@ -17,7 +17,7 @@ data/raw/                 original UCI file (never modified)
 src/                      reusable code (config, loading, preprocessing, models, evaluation)
 notebooks/                numbered analysis notebooks (01_eda, 02_..., ...)
 results/                  generated metrics/tables (git-ignored)
-report/                   LaTeX source + Report_Group_XX.pdf, figures/
+report/                   LaTeX source + Report_DUFOUR_PERRET-DU-CRAY_LUSTEAU_MOCHEL.pdf, figures/
 ai_governance/            CONTRIBUTIONS.md, PROMPT_LOG.md, AI_AUDIT.md
 docs/deliverables/        milestone documents (Step 1 spec, ...)
 docs/instructions/        course PDFs (local only, git-ignored)
@@ -53,8 +53,8 @@ See notebook 04 for model selection, the GPR paper and the limitations of the fi
 
 ```bash
 python scripts/make_report_figures.py      # after notebook 04: leakage_cv, model_cv, test_results
-# compile report/main.tex (Overleaf or MiKTeX/TeX Live), save as report/Report_Group_<N>.pdf
-python scripts/build_zip.py <N>            # Group_<N>_DS_Project.zip, refuses if a mandatory file is missing
+# compile report/main.tex (Overleaf or MiKTeX/TeX Live), save as report/Report_DUFOUR_PERRET-DU-CRAY_LUSTEAU_MOCHEL.pdf
+python scripts/build_zip.py                # DUFOUR_PERRET-DU-CRAY_LUSTEAU_MOCHEL_DS_Project.zip, refuses if a mandatory file is missing
 ```
 
 ## Roadmap

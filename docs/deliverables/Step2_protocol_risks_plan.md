@@ -65,7 +65,7 @@ comparison, same folds). Smaller differences are reported as "not distinguishabl
 
 8. Governance: Antoine's PROMPT_LOG and AI_AUDIT entries (needed to reach 4 entries and 1 per student); complete P2; fill reviewers in `CONTRIBUTIONS.md`.
 9. Report in English, in LaTeX: data and method sections can start now from M1–M3; results after step 5.
-10. Final archive `Group_XX_DS_Project.zip` with the mandatory structure; all notebooks re-run from scratch first (R8).
+10. Final archive `DUFOUR_PERRET-DU-CRAY_LUSTEAU_MOCHEL_DS_Project.zip` with the mandatory structure; all notebooks re-run from scratch first (R8).
 
 ---
 *Drafted with AI assistance (Claude Code) from the executed notebooks; to be reviewed by the team.*
