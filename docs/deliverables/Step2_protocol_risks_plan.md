@@ -11,7 +11,7 @@ modes we identified, and sets a prioritized plan for Step 3. Every number comes 
 
 | Element | Choice | Justification | Source |
 |---|---|---|---|
-| Unit of independence | **Configuration** (chord, angle, velocity, δ*): 106 configurations, 8–19 frequency bands each | Rows of one configuration are points of the same measured spectrum | M1 §5 |
+| Unit of independence | **Configuration** (chord, angle, velocity, δ*): 106 configurations, 8–19 frequency bands each | Rows of one configuration are points of the same measured spectrum | M1 §3 |
 | Held-out test set | 22 configurations (332 rows, 22.1 %), one fold of `StratifiedGroupKFold(5)` stratified by chord | Grouped, so no spectrum is split; every chord is tested | M2 §2 |
 | Model selection | `GroupKFold(5)` on the 84 training configurations, always with `groups=` | Same grouping as the test set; folds of 16–17 configurations | M2 §3 |
 | Leakage control | Every fitted step (scaler) inside an sklearn `Pipeline`; group ids computed on the full table, then sliced; asserts on group overlap | Fitted statistics never see validation or test rows | M2 §2, §5 |
@@ -36,7 +36,7 @@ comparison, same folds). Smaller differences are reported as "not distinguishabl
 
 | # | Risk / failure mode | Evidence | Mitigation |
 |---|---|---|---|
-| R1 | **Extrapolation outside the tested design.** Chord and angle are confounded: the 0.3048 m chord was only tested at 0–5°, the 0.2286 m chord never above 10°, angles above 15° only on chords ≤ 0.1016 m. | M1 §7 coverage table | Predictions for large chords at high angle are declared out of scope in the report. |
+| R1 | **Extrapolation outside the tested design.** Chord and angle are confounded: the 0.3048 m chord was only tested at 0–5°, the 0.2286 m chord never above 10°, angles above 15° only on chords ≤ 0.1016 m. | M1 §4 coverage table | Predictions for large chords at high angle are declared out of scope in the report. |
 | R2 | **Thin regimes.** The test set holds only 2 configurations at 10–15° and 4 at >15°. | M2 §2 | Per-regime test errors are reported as indications, with the number of spectra behind each one. |
 | R3 | **Test set narrower than train.** The test set stops at 12.5 kHz (train: 20 kHz) and at δ* = 0.037 m (train: 0.058 m); per-chord test counts range from 1 to 8 configurations. | M2 §2 | The final score does not cover the highest frequency bands or the thickest boundary layers; stated as a limitation. |
 | R4 | **Small test set, high variance.** 22 configurations give one noisy estimate. | M2 §2 | Bootstrap confidence interval resampling **configurations** (not rows) on the test predictions. |
@@ -44,7 +44,7 @@ comparison, same folds). Smaller differences are reported as "not distinguishabl
 | R6 | **Leakage through random splits.** A random split under-estimates the forest RMSE (1.86 vs 2.97 dB in M2). Published results use row-level random splits. | M2 §4, M3 §5 | Report both protocols side by side; never compare our grouped score with published random-split scores. |
 | R7 | **Violated linear assumptions.** Linear residuals are non-normal (Shapiro-Wilk p ≈ 1e-10), heteroscedastic (Breusch-Pagan p ≈ 3e-19) and curved in log-frequency. | M3 §2b | Linear model used only as a reference score, no inference on its coefficients. |
 | R8 | **Reproducibility depends on the environment.** Running M2 under another Python/library setup drew a different test set (309 vs 332 rows). | M2 PR #7 | Everyone runs with `requirements.txt` on Python 3.13; notebooks are re-run from scratch before submission. |
-| R9 | **Redundant input.** δ* is a deterministic function of chord, angle and velocity. | M1 §5 | Feature importances involving δ* are interpreted with care (shared credit with angle). |
+| R9 | **Redundant input.** δ* is a deterministic function of chord, angle and velocity. | M1 §3 | Feature importances involving δ* are interpreted with care (shared credit with angle). |
 | R10 | **Unverified literature values.** Nadkarni et al. (2023) values were transcribed from a table image. | M3 §5 | Check against the PDF before quoting them in the report. |
 
 ## 3. Prioritized plan for Step 3 and the report

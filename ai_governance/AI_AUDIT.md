@@ -8,7 +8,7 @@ Claiming the AI made zero errors scores 0/5.
 ## A1 — Overstated physical claim about velocity in the EDA
 - **Author:** DUFOUR Florian
 - **Date:** 2026-12-08
-- **Where:** `notebooks/01_eda.ipynb`, section 6 (Relationships with the target)
+- **Where:** `notebooks/01_eda.ipynb`, section 4 (Relationships, correlations and coverage)
 - **What the AI produced:** in v1 the findings stated "At fixed other settings, higher velocity gives louder noise (the colours are layered)", based only on reading a scatter plot.
 - **Why it is wrong (root cause):** a claim was generalised from a visual impression without a test. The scatter plot mixes all chords, angles and frequencies, so the colour layering cannot show a "fixed other settings" effect. The AI also stated it as a rule rather than a tendency.
 - **How it was caught:** the constrained prompt (PROMPT_LOG P1 v2) required every claim to be backed by a printed output. The check holds chord, angle and frequency fixed and computes Spearman(velocity, level) per cell. The level increases with velocity in **73.6 %** of the 477 matched cells, not in all of them.
