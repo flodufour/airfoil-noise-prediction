@@ -49,6 +49,14 @@ The runner uses the active Python environment. It regenerates the executed noteb
 configuration-bootstrap intervals and regime errors. Generated tables remain git-ignored.
 See notebook 04 for model selection, the GPR paper and the limitations of the final comparison.
 
+### Report and archive
+
+```bash
+python scripts/make_report_figures.py      # after notebook 04: leakage_cv, model_cv, test_results
+# compile report/main.tex (Overleaf or MiKTeX/TeX Live), save as report/Report_Group_<N>.pdf
+python scripts/build_zip.py <N>            # Group_<N>_DS_Project.zip, refuses if a mandatory file is missing
+```
+
 ## Roadmap
 
 | Week | Milestone | Weight | Status |
@@ -56,7 +64,7 @@ See notebook 04 for model selection, the GPR paper and the limitations of the fi
 | 1 | Project definition & dataset selection | 15% | Done (`docs/deliverables/Step1_...docx`) |
 | 2 | Data preparation & baseline (EDA, split, mean-predictor + linear regression) | 25% | Done (notebooks 01–03, `docs/deliverables/Step2_protocol_risks_plan.md`) |
 | 3 | Model development: AutoML v0.1, advanced models, ensembles, one out-of-course model + paper | 30% | Implemented (notebooks 03–04; grouped CV and held-out evaluation) |
-| 4 | Final report (LaTeX, English) & oral defense | 30% | |
+| 4 | Final report (LaTeX, English) & oral defense | 30% | Report drafted (`report/main.tex`); PDF, zip and oral to do |
 
 ## Ground rules (from the governance policy)
 

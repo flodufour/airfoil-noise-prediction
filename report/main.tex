@@ -1,0 +1,282 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,booktabs,graphicx,caption,enumitem}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small}
+
+\title{Airfoil Self-Noise Prediction\\[2pt]\large Machine Learning Project 2026, ESILV --- Majors CMI \& LIA}
+\author{DUFOUR Florian \and PERRET-DU-CRAY Louis-Marie \and LUSTEAU Adrien \and MOCHEL Antoine}
+\date{Group XX --- December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We predict the sound pressure level (SPL, dB) of a NACA~0012 airfoil from five test conditions using the
+NASA/UCI Airfoil Self-Noise data. The 1,503 rows are only 106 measured spectra, so every split is grouped by
+experimental configuration; a row-level random split underestimates the error by about 1~dB. On 22 held-out
+configurations, the selected model (an equal-weight vote of Extra Trees, gradient boosting and a Gaussian process)
+reaches an RMSE of 2.62~dB (95\% configuration-bootstrap interval 1.85--3.32~dB), against 6.65~dB for the
+mean predictor and 2.82~dB for our first AutoML model. The gain over the AutoML model is not statistically
+established. Errors remain large at high angle of attack.
+\end{abstract}
+
+% ------------------------------------------------------------------
+\section{Business scope}
+The intended user is a mechanical engineer who studies the acoustic behaviour of a profile and wants to compare
+test conditions before choosing which wind-tunnel measurements to run. The question is: \emph{can a regression model
+predict the SPL of an airfoil, in a test condition that was not measured, from frequency, angle of attack, chord
+length, free-stream velocity and suction-side displacement thickness~$\delta^*$?} The CMI view brings the fluid
+mechanics and acoustics; the LIA view brings the learning pipeline. The scope is supervised regression inside the
+tested range: we do not predict whole-aircraft noise or other airfoil families.
+
+\textbf{Success criterion.} Lower error than a model that always predicts the training mean, with errors in dB,
+estimated on \emph{configurations} the model has never seen.
+
+% ------------------------------------------------------------------
+\section{Data and exploration}
+\textbf{Source.} UCI Airfoil Self-Noise~\cite{uci}, NASA wind-tunnel measurements~\cite{brooks}: 1,503 rows, five
+numeric inputs, target SPL from 103.4 to 141.0~dB (mean 124.8, SD 6.9). All results below come from the executed
+notebooks \texttt{01}--\texttt{04} (Python~3.13, pinned \texttt{requirements.txt}, seed 42).
+
+\textbf{Quality.} No missing or non-finite values, no duplicated rows, no identical inputs with different targets:
+no imputation is needed. There is no class imbalance (regression), but levels are unevenly covered:
+angles above $15^\circ$ only exist for chords $\le 0.1016$~m and the 0.3048~m chord was only tested at
+$0$--$5^\circ$ (Table~\ref{tab:coverage}).
+
+\textbf{Distributions and transforms.} Frequency and $\delta^*$ are right-skewed (skewness 2.14 and 1.70) and span
+two orders of magnitude; $\log_{10}$ brings both to $|\text{skew}|<0.04$. The transform has no fitted parameter, so
+it cannot leak. The target is not normal (Shapiro--Wilk $p=2.7\times10^{-12}$), but regression does not assume a
+normal target; the residual assumptions of the linear baseline are checked in Section~\ref{sec:baselines}.
+
+\textbf{Outliers.} Tukey fences flag 86 frequency and 124 $\delta^*$ values on the raw scale and none on the
+$\log_{10}$ scale: they are skewed design levels. The four lowest targets (103--105~dB) come from the two runs with
+the thickest boundary layers ($\delta^*=0.053$--$0.058$~m), whose spectral peak is at low frequency (Spearman
+$\rho=-0.77$ between $\delta^*$ and peak frequency over 106 configurations). \textbf{All rows are kept}; errors are
+reported per regime instead.
+
+\textbf{Collinearity.} All VIFs are below 3.5, so no feature is dropped. However, $\delta^*$ takes exactly one value
+per (chord, angle, velocity): it is a deterministic non-linear function of the other settings. Linear correlations
+with the target are weak ($|r|<0.4$); the level is a peaked function of log-frequency whose peak moves with the
+other inputs (Figure~\ref{fig:spectra}), a strongly non-linear interaction.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\linewidth]{eda_spectra.pdf}
+\caption{Measured spectra: each curve is one configuration (fixed chord, angle, velocity, $\delta^*$).}
+\label{fig:spectra}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{Rows per chord and angle band: the design is incomplete at large chord and high angle.}
+\label{tab:coverage}
+\begin{tabular}{lrrrrr}
+\toprule
+Chord (m) & $0$--$5^\circ$ & $5$--$10^\circ$ & $10$--$15^\circ$ & $>15^\circ$ & All\\
+\midrule
+0.0254 & 95 & 56 & 34 & 93 & 278\\
+0.0508 & 73 & 43 & 28 & 93 & 237\\
+0.1016 & 104 & 65 & 64 & 30 & 263\\
+0.1524 & 87 & 152 & 32 & 0 & 271\\
+0.2286 & 172 & 94 & 0 & 0 & 266\\
+0.3048 & 188 & 0 & 0 & 0 & 188\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Problem formalisation and protocol}
+Let $x=(f,\alpha,c,U,\delta^*)$ and $y$ the SPL in dB. We learn $\hat y=h(x)$ minimising squared error and report
+$\text{RMSE}=\sqrt{\tfrac1n\sum(y_i-\hat y_i)^2}$ and $\text{MAE}=\tfrac1n\sum|y_i-\hat y_i|$ in dB ($R^2$ as a
+secondary indicator).
+
+\textbf{The unit of independence is the configuration.} The rows form 106 configurations of 8--19 frequency bands.
+Rows of one configuration share four inputs and lie on the same measured curve; the configuration mean alone explains
+29.9\% of the target variance. If bands of one spectrum fall in both train and test, the model only interpolates
+along a curve it has already seen.
+
+\textbf{Splits.} The held-out test set is one fold of \texttt{StratifiedGroupKFold(5)} grouped by configuration and
+stratified by chord: 22 configurations (332 rows, 22.1\%), every chord represented; training keeps 84
+configurations (1,171 rows). Model selection uses \texttt{GroupKFold(5)} on training configurations only (16--17
+configurations per fold). Group ids are computed on the full table and then sliced, so they stay consistent
+between subsets.
+
+\textbf{Leakage control.} Every fitted step (scaler, model) lives in a scikit-learn \texttt{Pipeline}~\cite{sklearn}
+refitted inside each fold; only parameter-free transforms ($\log_{10}$, Strouhal number) are defined outside.
+Assertions check that no group crosses a train/validation or train/test boundary. The test set is used
+\emph{once}, after the final model and the comparison set were frozen.
+
+\textbf{Why it matters.} Figure~\ref{fig:leakage} compares a random and a grouped 5-fold CV on the training set.
+The random split makes the random forest look about 0.9~dB better than it is on new configurations, while the
+linear model, which cannot interpolate along a spectrum, is barely affected.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\linewidth]{leakage_cv.pdf}
+\caption{CV RMSE on training configurations with a row-level random split versus a grouped split (same models, same rows).}
+\label{fig:leakage}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Models}
+\subsection{Baselines, standard models and AutoML v0.1}\label{sec:baselines}
+The reference is the training-mean predictor; the learned baseline is ordinary least squares on
+$\log_{10} f$, $\log_{10}\delta^*$ and the other inputs, standardised. We also fit Ridge, $k$-NN and a random forest
+with fixed settings. AutoML v0.1 is an explicit grid of 19 candidates (model $\times$ preprocessing $\times$ one
+hyperparameter) scored by grouped CV; it selects a random forest on raw inputs with \texttt{min\_samples\_leaf}~=~1.
+
+\textbf{Underfitting of the linear model.} Its grouped out-of-fold residuals are not normal (Shapiro--Wilk
+$p=1.4\times10^{-10}$), heteroscedastic (Breusch--Pagan LM~=~96.4, $p=3\times10^{-19}$) and correlated with the
+squared centred log-frequency ($r=-0.34$): the model cannot represent a peaked spectrum. This is bias, not noise;
+the linear model is kept as a reference score only, with no inference on its coefficients.
+
+\subsection{Advanced models, ensemble and out-of-course model}
+Each model is tuned by grid search on the same grouped folds, with its preprocessing inside the pipeline.
+\begin{itemize}
+\item \textbf{Extra Trees} (200 trees): randomised split thresholds reduce variance. Selected: feature fraction 0.7,
+leaf size 1.
+\item \textbf{Gradient boosting} (200 trees): sequential trees fitted to residuals. Selected: learning rate 0.1, depth 3.
+\item \textbf{Gaussian process regression} (out of course)~\cite{gpr}: a prior over smooth functions defined by the
+kernel $k(x,x')=\exp(-\|x-x'\|^2/2\ell^2)$ plus a white-noise term, on log-transformed, standardised inputs. It
+suits a small data set of continuous physical inputs where nearby conditions give similar spectra. The kernel
+hyperparameters are chosen by grouped CV (selected: $\ell=1$, noise 0.1 in normalised-target units) rather than by
+marginal likelihood, so that selection follows the same protocol as the other models.
+\item \textbf{Voting}: equal-weight average of the three selected models. Fixed weights add no parameter fitted on
+validation data.
+\end{itemize}
+The primary model is the one with the lowest mean grouped-CV RMSE, decided before the test set is opened.
+
+% ------------------------------------------------------------------
+\section{Results}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\linewidth]{model_cv.pdf}
+\caption{Grouped 5-fold CV RMSE on the 84 training configurations (mean $\pm$ sample SD over folds).}
+\label{fig:cv}
+\end{figure}
+
+\textbf{Cross-validation (Figure~\ref{fig:cv}).} From the mean predictor (6.97~$\pm$~0.50~dB) to the linear model
+(4.97~$\pm$~0.36), the random forest (3.01~$\pm$~0.45) and AutoML v0.1 (2.98~$\pm$~0.47), each step reduces the
+error. Voting is best (2.51~$\pm$~0.33~dB) and beats AutoML v0.1 on all five folds; the Gaussian process also does
+(2.67~$\pm$~0.46). These are selection scores: hyperparameters and the primary model were chosen on the same folds,
+so they are optimistic.
+
+\begin{table}[h]
+\centering\small
+\caption{Held-out test set (22 configurations, 332 rows), models in CV order. Intervals: 95\% percentile bootstrap
+resampling whole test configurations (2,000 draws), conditional on the fitted models.}
+\label{tab:test}
+\begin{tabular}{lccc}
+\toprule
+Model & RMSE (dB) [95\% CI] & MAE (dB) [95\% CI] & $R^2$\\
+\midrule
+\textbf{Voting (primary)} & \textbf{2.62} [1.85, 3.32] & \textbf{1.83} [1.32, 2.42] & 0.84\\
+Gaussian process & 2.71 [1.98, 3.44] & 1.96 [1.53, 2.50] & 0.83\\
+Extra Trees & 2.57 [1.85, 3.22] & 1.81 [1.32, 2.35] & 0.85\\
+Gradient boosting & 3.23 [2.25, 4.08] & 2.29 [1.65, 3.00] & 0.76\\
+AutoML v0.1 (random forest) & 2.82 [2.04, 3.48] & 2.02 [1.50, 2.59] & 0.82\\
+Linear regression & 5.36 [4.35, 6.31] & 4.01 [3.45, 4.59] & 0.34\\
+Mean predictor & 6.65 [5.90, 7.33] & 5.34 [4.68, 6.01] & $-0.02$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Held-out test (Table~\ref{tab:test}).} Voting reaches 2.62~dB RMSE and 1.83~dB MAE, 60.6\% below the mean
+predictor. Against AutoML v0.1 the paired RMSE difference is $-0.19$~dB with a 95\% interval of
+$[-0.50,+0.15]$~dB: the point estimate improves but \textbf{the gain is not established} with 22 test
+configurations. Extra Trees alone has the lowest observed test RMSE (2.57~dB); we keep the CV-selected model rather
+than choosing on the test set. Gradient boosting is worse on test (3.23~dB) than AutoML v0.1: extra complexity
+does not guarantee a gain.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\linewidth]{test_results.pdf}
+\caption{Left: predicted versus measured SPL for the primary model. Right: test RMSE by angle band, with the number
+of test configurations behind each bar.}
+\label{fig:test}
+\end{figure}
+
+\textbf{Failure modes (Figure~\ref{fig:test}).} Errors grow with angle of attack: 1.20~dB below $5^\circ$ but
+4.49~dB above $15^\circ$, close to stall where the spectra change shape. Low frequencies ($\le$~1~kHz) are also
+harder (3.33~dB). The loudest test points are systematically under-predicted: the 7 rows above 135~dB (two
+configurations, both at 200--500~Hz) are predicted 4.7 to 8.4~dB too low, because tree averages and a smooth kernel
+pull extremes towards the mean. These regime scores rest on few configurations (4 above $15^\circ$) and are
+indicative only.
+
+\textbf{Comparison with the literature.} Nadkarni et al.~\cite{nadkarni} report Extra Trees as their best model
+(MSE 2.46, i.e.\ RMSE $\approx$~1.57~dB, $R^2=0.948$) with randomised rows, a 70/30 split and 5-fold CV. Under a
+comparable random 5-fold CV our untuned random forest reaches 2.10~dB ($R^2=0.91$), in the same range; under our
+grouped protocol the same model gives 3.01~dB. Published scores on this data set therefore measure interpolation
+inside known spectra and are not a target for new configurations.
+
+% ------------------------------------------------------------------
+\section{Discussion and limitations}
+\begin{itemize}
+\item \textbf{Generalisation scope.} The test set contains new configurations of the same experiment, not a new
+airfoil or facility. It stops at 12.5~kHz and $\delta^*=0.037$~m (training: 20~kHz, 0.058~m), and no large-chord,
+high-angle condition exists anywhere in the data: such predictions are extrapolations.
+\item \textbf{Uncertainty.} The bootstrap intervals ignore training and selection variability; with 22 test
+configurations they are wide. CV SDs describe fold-to-fold variation, not confidence intervals.
+\item \textbf{Exploration on the full table.} The EDA looked at all rows; test data were excluded from fitting and
+selection but were not unseen during descriptive analysis.
+\item \textbf{Small grids.} We compare deliberately small hyperparameter grids, not the best possible version of each
+algorithm. The Gaussian process assumes a stationary smooth function; its predictive intervals were not calibrated.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Conclusion}
+A regression model predicts the SPL of an unseen test configuration with about 2.6~dB RMSE, 60\% better than the
+mean predictor, which answers the business question inside the tested range. The main methodological result is
+the grouped protocol: treating the 1,503 rows as independent would have overstated accuracy by about 1~dB. For the
+engineer, predictions are reliable at low and moderate angles and should not be trusted near stall or outside the
+tested chord--angle combinations. More measurements at high angle would help more than a more complex model.
+
+% ------------------------------------------------------------------
+\section{AI governance}
+Following the course policy and Ruta et al.~\cite{ruta}, generative AI (Claude Code, Codex) was used as an
+engineering accelerator under constrained prompts specifying the
+data schema, leakage boundaries, statistical checks and seed. Each module has one owner (Table~\ref{tab:own}); all
+members validated the final results together. \texttt{PROMPT\_LOG.md} documents one prompt per module;
+\texttt{AI\_AUDIT.md} documents four flaws caught in AI output: an overstated claim about velocity (true in 73.6\%
+of matched cells, not always); a leakage check that renumbered group ids per subset and could hide overlap;
+diagnostic plots presented as independent performance estimates although hyperparameters were selected on the same
+folds; and two standard-deviation conventions (ddof 0 and 1) reported under one label. This report was drafted with
+AI assistance from the executed notebooks and checked by the team against their outputs.
+
+\begin{table}[h]
+\centering\small
+\caption{Module ownership.}
+\label{tab:own}
+\begin{tabular}{lll}
+\toprule
+Module & Owner & Main files\\
+\midrule
+M1 Data, EDA \& quality & DUFOUR Florian & \texttt{src/data.py}, \texttt{src/eda.py}, \texttt{01\_eda}\\
+M2 Split \& preprocessing & PERRET-DU-CRAY Louis-Marie & \texttt{src/preprocessing.py}, \texttt{02\_split\_preprocessing}\\
+M3 Baselines \& AutoML v0.1 & LUSTEAU Adrien & \texttt{src/models.py}, \texttt{03\_baseline\_models}\\
+M4 Advanced models \& evaluation & MOCHEL Antoine & \texttt{src/evaluation.py}, \texttt{04\_advanced\_models}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{brooks} T.~F. Brooks, D.~S. Pope and M.~A. Marcolini. \emph{Airfoil Self-Noise and Prediction}. NASA
+Reference Publication 1218, 1989.
+\bibitem{uci} T.~Brooks, D.~Pope and M.~Marcolini. \emph{Airfoil Self-Noise} [Dataset]. UCI Machine Learning
+Repository, doi:10.24432/C5VW2C.
+\bibitem{gpr} C.~K.~I. Williams and C.~E. Rasmussen. Gaussian processes for regression. \emph{Advances in Neural
+Information Processing Systems 8}, pp.~514--520, 1995.
+\bibitem{nadkarni} S.~Nadkarni, A.~Vijay and A.~Kamath. Comparative study of random forest and gradient boosting
+algorithms to predict airfoil self-noise. \emph{Engineering Proceedings} 59(1):24, 2023,
+doi:10.3390/engproc2023059024.
+\bibitem{sklearn} F.~Pedregosa et al. Scikit-learn: machine learning in Python. \emph{Journal of Machine Learning
+Research} 12:2825--2830, 2011.
+\bibitem{ruta} M.~R. Ruta et al. ChatGPT for univariate statistics: validation of AI-assisted data analysis in
+healthcare research. \emph{Journal of Medical Internet Research}, 2025 (PMC11845875).
+\end{thebibliography}
+
+\end{document}

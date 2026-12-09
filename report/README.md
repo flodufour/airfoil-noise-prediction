@@ -6,3 +6,10 @@ Writing it in LaTeX gives +1 to +2 points. Figures go in `figures/`, generated b
 Suggested structure (from the guidelines): business scope · problem formalisation & methods ·
 methodology (data exploration, missing values, outliers, split, implementation & hyperparameters) ·
 results (metrics, over/underfitting, comparison with baseline) · discussion & conclusion · references.
+
+## Build
+
+`main.tex` is self-contained (no BibTeX). Figures: `eda_*.pdf` are saved by notebook 01; `leakage_cv.pdf`,
+`model_cv.pdf` and `test_results.pdf` by `scripts/make_report_figures.py`. Compile with `pdflatex main.tex`
+(twice, for references) or upload `main.tex` + `figures/` to Overleaf, then rename the PDF to
+`Report_Group_<N>.pdf`.
